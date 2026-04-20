@@ -42,6 +42,7 @@ export const updateBookingStatus = (id, status) => api.patch(`/bookings/${id}/st
 
 export const createReview = (payload) => api.post("/reviews", payload).then((res) => res.data);
 export const fetchReviews = (userId) => api.get(`/reviews/${userId}`).then((res) => res.data);
+export const fetchMyReviews = () => api.get("/reviews/me").then((res) => res.data);
 
 export const fetchSavedWorkers = () => api.get("/saved-workers").then((res) => res.data);
 export const saveWorker = (worker_id) => api.post("/saved-workers", { worker_id }).then((res) => res.data);

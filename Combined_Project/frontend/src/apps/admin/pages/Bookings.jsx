@@ -100,7 +100,7 @@ const Bookings = () => {
       id: b.id,
       client: b.client_name || `Client #${b.client_id}`,
       worker: b.worker_name || `Worker #${b.worker_id}`,
-      service: b.service_name || `Service #${b.service_id}`,
+      service: b.service_name || (b.service_id ? `Service #${b.service_id}` : 'Custom Booking'),
       date: b.booking_date ? new Date(b.booking_date).toLocaleDateString() : '',
       time: b.booking_date ? new Date(b.booking_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
       status: b.status || 'pending',
@@ -209,8 +209,8 @@ const Bookings = () => {
         <>
           <div className="bookings-toolbar">
             <div className="search-box">
+              <span className="search-icon material-symbols-outlined text-slate-400">search</span>
               <input type="text" placeholder="Search bookings..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-              <span className="search-icon">🔍</span>
             </div>
             <button className="add-btn" onClick={handleAddBooking}>+ New Booking</button>
           </div>
@@ -289,16 +289,57 @@ const Bookings = () => {
 
       {/* --- MODALS --- */}
       {showAddModal && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3>New Booking</h3>
-            <form onSubmit={submitBooking}>
-              <div className="form-group"><label>Client</label><select value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })}><option value="">Select</option>{clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-              <div className="form-group"><label>Worker</label><select value={form.worker_id} onChange={e => setForm({ ...form, worker_id: e.target.value })}><option value="">Select</option>{dbWorkers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
-              <div className="form-group"><label>Service</label><select value={form.service_id} onChange={e => setForm({ ...form, service_id: e.target.value })}><option value="">Select</option>{services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-              <div className="form-group"><label>Date</label><input type="datetime-local" value={form.booking_date} onChange={e => setForm({ ...form, booking_date: e.target.value })} /></div>
-              <div className="form-group"><label>Price</label><input type="number" value={form.total_price} onChange={e => setForm({ ...form, total_price: e.target.value })} /></div>
-              <div className="modal-actions"><button type="button" onClick={() => setShowAddModal(false)}>Cancel</button><button type="submit">Save</button></div>
+        <div className="modal-overlay modal-enhanced" onClick={() => setShowAddModal(false)}>
+          <div className="modal-content modal-request-enhanced" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-enhanced">
+              <div className="modal-icon">💼</div>
+              <h3>Create New Booking</h3>
+              <button className="modal-close-btn" onClick={() => setShowAddModal(false)}>×</button>
+            </div>
+            <form onSubmit={submitBooking} className="modal-form-enhanced">
+              <div className="form-row-enhanced two-col">
+                <div className="form-group">
+                  <label>👤 Client</label>
+                  <select required value={form.client_id} onChange={e => setForm({ ...form, client_id: e.target.value })} className="select-enhanced">
+                    <option value="">Select Client</option>
+                    {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>🧑‍🔧 Worker</label>
+                  <select required value={form.worker_id} onChange={e => setForm({ ...form, worker_id: e.target.value })} className="select-enhanced">
+                    <option value="">Select Worker</option>
+                    {dbWorkers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="form-row-enhanced">
+                <div className="form-group">
+                  <label>🛠️ Service (Optional)</label>
+                  <select value={form.service_id} onChange={e => setForm({ ...form, service_id: e.target.value })} className="select-enhanced">
+                    <option value="">Select Service</option>
+                    {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="form-row-enhanced two-col">
+                <div className="form-group">
+                  <label>📅 Date & Time</label>
+                  <input required type="datetime-local" value={form.booking_date} onChange={e => setForm({ ...form, booking_date: e.target.value })} className="input-enhanced" />
+                </div>
+                <div className="form-group">
+                  <label>💰 Total Price ($)</label>
+                  <input required type="number" min="0" step="0.01" value={form.total_price} onChange={e => setForm({ ...form, total_price: e.target.value })} className="input-enhanced" placeholder="Enter Price" />
+                </div>
+              </div>
+              <div className="modal-actions-enhanced">
+                <button type="button" className="btn-cancel-enhanced" onClick={() => setShowAddModal(false)}>
+                  <span>✗</span> Cancel
+                </button>
+                <button type="submit" className="btn-submit-enhanced">
+                  <span>✓</span> Save Booking
+                </button>
+              </div>
             </form>
           </div>
         </div>

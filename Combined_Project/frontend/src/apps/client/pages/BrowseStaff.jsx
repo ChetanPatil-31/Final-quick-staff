@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
+import { getProfessionalAvatar } from "../../../utils/avatarHelper";
 
 const BrowseStaff = () => {
   const [searchParams] = useSearchParams();
@@ -323,9 +324,9 @@ const StaffCard = ({ member, onViewProfile, onBookNow }) => {
         <img
           alt={`Staff member ${member.name}`}
           className="w-full h-40 sm:h-48 object-cover"
-          src={member.image_url || defaultWorkerAvatar}
+          src={member.image_url && !member.image_url.includes('placeholder') ? member.image_url : getProfessionalAvatar(member.name)}
           onError={(e) => {
-            e.target.src = defaultWorkerAvatar;
+            e.target.src = getProfessionalAvatar(member.name);
           }}
         />
         <div className="absolute top-2 sm:top-3 right-2 sm:right-3 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-full px-2 sm:px-3 py-1 sm:py-1.5">
@@ -413,9 +414,12 @@ const WorkerProfileModal = ({ worker, onClose, onBookNow, onSave }) => {
         <div className="flex-grow overflow-y-auto p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row gap-6 mb-6">
             <img
-              src={workerDetails.image_url || worker.image_url}
+              src={workerDetails.image_url && !workerDetails.image_url.includes('placeholder') ? workerDetails.image_url : getProfessionalAvatar(workerDetails.name || worker.name)}
               alt={workerDetails.name || worker.name}
               className="w-full sm:w-48 h-48 sm:h-64 object-cover rounded-xl"
+              onError={(e) => {
+                e.target.src = getProfessionalAvatar(workerDetails.name || worker.name);
+              }}
             />
             <div className="flex-1">
               <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">

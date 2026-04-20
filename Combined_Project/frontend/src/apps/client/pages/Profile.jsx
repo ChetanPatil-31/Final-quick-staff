@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
+
 import defaultClientAvatar from "../../../assets/client_default_avatar.png";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
 
 const Profile = () => {
   const [activeTab, setActiveTab] = useState("profile");
@@ -123,28 +125,13 @@ const Profile = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-10 gap-6">
             <div className="lg:col-span-4 mb-8 lg:mb-0">
               <div className="bg-white dark:bg-gray-900 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-800 flex flex-col items-center text-center">
-                <div className="relative mb-4">
-                  <div
-                    className="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-24 w-24 sm:h-32 sm:w-32"
-                    style={{ backgroundImage: `url("${profile.profile_image || defaultClientAvatar}")` }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isEditing) {
-                        alert("Please click 'Edit Profile' first.");
-                        return;
-                      }
-                      const url = prompt("Enter new profile image URL:", profile.profile_image);
-                      if (url) {
-                        setProfile({ ...profile, profile_image: url });
-                      }
-                    }}
-                    className="absolute bottom-0 right-0 flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 bg-primary rounded-full text-white hover:bg-primary/90 transition-colors cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-lg sm:text-xl">photo_camera</span>
-                  </button>
-                </div>
+                <ProfessionalAvatar 
+                  imageUrl={profile.profile_image}
+                  name={profile.name}
+                  size="lg"
+                  showBadge={true}
+                  className="mb-4"
+                />
                 <h2 className="text-lg sm:text-xl font-bold leading-tight text-gray-900 dark:text-white">
                   {profile.name}
                 </h2>

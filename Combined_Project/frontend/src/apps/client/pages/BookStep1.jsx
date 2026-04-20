@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
 
 const BookStep1 = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const workerId = searchParams.get("workerId");
+  const preselectedDate = searchParams.get("date"); // e.g. "2026-04-30" from StaffProfile calendar
   const [worker, setWorker] = useState(null);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
 
-  // Form state - removed service selection
-  const [selectedDate, setSelectedDate] = useState(null);
+  // Form state
+  const [selectedDate, setSelectedDate] = useState(preselectedDate || null);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(null);
 
   // Calendar mock generation
@@ -120,11 +123,10 @@ const BookStep1 = () => {
       <div className="max-w-4xl mx-auto">
         {/* Worker Header */}
         <div className="bg-white dark:bg-gray-900/50 p-6 rounded-xl border border-gray-200 dark:border-gray-800 flex items-center gap-4 mb-8">
-          <img
-            alt={worker.name}
-            className="size-16 rounded-full object-cover border-2 border-white dark:border-gray-800"
-            src={worker.image_url || defaultWorkerAvatar}
-            onError={(e) => { e.target.src = defaultWorkerAvatar; }}
+          <ProfessionalAvatar 
+            imageUrl={worker.image_url}
+            name={worker.name}
+            size="sm"
           />
           <div className="flex-1">
             <p className="text-sm text-gray-500 dark:text-gray-400">You are booking:</p>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import ProfessionalAvatar from '../../../components/ProfessionalAvatar'
 import './Settings.css'
 
 const Settings = () => {
@@ -9,14 +10,36 @@ const Settings = () => {
     confirmPassword: ''
   })
 
-  // Admin Profile Data (hardcoded for now)
-  const [adminProfile] = useState({
+  // Admin Profile Data state
+  const [adminProfile, setAdminProfile] = useState({
     name: 'Admin User',
-    email: 'admin@example.com',
+    email: 'admin@quickstaff.com',
     role: 'Administrator',
     userId: '1',
     joinedDate: '2024-01-15'
   })
+
+  useEffect(() => {
+    // Fetch live system admin profile
+    const fetchAdminProfile = async () => {
+      try {
+        const res = await fetch(`${apiBase}/admin/profile`)
+        if (res.ok) {
+          const parsed = await res.json()
+          setAdminProfile({
+            name: parsed.name,
+            email: parsed.email,
+            role: 'Administrator',
+            userId: String(parsed.id),
+            joinedDate: parsed.created_at
+          })
+        }
+      } catch (err) {
+        console.warn("Failed fetching admin profile:", err)
+      }
+    }
+    fetchAdminProfile()
+  }, [])
 
   const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
@@ -33,8 +56,8 @@ const Settings = () => {
     }
 
     try {
-      // Using admin user ID = 1
-      const res = await fetch(`${apiBase}/users/1/password`, {
+      // API password put route
+      const res = await fetch(`${apiBase}/users/${adminProfile.userId}/password`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: passForm.newPassword })
@@ -66,19 +89,22 @@ const Settings = () => {
         <div className="settings-section">
           <h3>👤 Admin Profile</h3>
           <div className="settings-card profile-card">
-            <div className="profile-avatar">
-              <div className="avatar-circle">
-                {adminProfile.name.charAt(0)}
-              </div>
+            <div className="profile-avatar shrink-0 pt-2">
+              <ProfessionalAvatar 
+                name={adminProfile.name} 
+                role="" 
+                size="lg" 
+                showBadge={true} 
+              />
             </div>
             <div className="profile-details">
               <div className="profile-item">
                 <label>Name</label>
-                <p>{adminProfile.name}</p>
+                <p className="font-semibold text-slate-800 text-lg">{adminProfile.name}</p>
               </div>
               <div className="profile-item">
                 <label>Email</label>
-                <p>{adminProfile.email}</p>
+                <p className="text-slate-600">{adminProfile.email}</p>
               </div>
               <div className="profile-item">
                 <label>Role</label>
@@ -116,56 +142,60 @@ const Settings = () => {
         </div>
       </div>
 
-      {/* Password Change Modal */}
+      {/* Password Change Modal - Upgraded to modal-enhanced design */}
       {showPasswordModal && (
-        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
-          <div className="modal-content password-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>🔐 Change Password</h3>
-              <button className="close-btn" onClick={() => setShowPasswordModal(false)}>×</button>
+        <div className="modal-overlay modal-enhanced" onClick={() => setShowPasswordModal(false)}>
+          <div className="modal-content modal-request-enhanced" onClick={e => e.stopPropagation()}>
+            <div className="modal-header-enhanced">
+              <div className="modal-icon">
+                <span className="material-symbols-outlined text-white">lock_reset</span>
+              </div>
+              <h3>Change Password</h3>
+              <button className="modal-close-btn" onClick={() => setShowPasswordModal(false)}>×</button>
             </div>
-            <form className="modal-form" onSubmit={handleChangePassword}>
-              <div className="form-group">
-                <label>Current Password</label>
+            <form className="modal-form-enhanced" onSubmit={handleChangePassword}>
+              <div className="form-group mb-5">
+                <label className="text-sm font-semibold text-slate-600 block mb-2">Current Password</label>
                 <input
+                  className="input-enhanced"
                   type="password"
-                  placeholder="Enter current password"
+                  placeholder="••••••••"
                   value={passForm.currentPassword}
                   onChange={e => setPassForm({ ...passForm, currentPassword: e.target.value })}
                   required
                 />
               </div>
-              <div className="form-group">
-                <label>New Password</label>
+              <div className="form-group mb-5">
+                <label className="text-sm font-semibold text-slate-600 block mb-2">New Password <span className="text-xs font-normal text-amber-500 ml-2">(Min 6 chars)</span></label>
                 <input
+                  className="input-enhanced"
                   type="password"
-                  placeholder="Enter new password"
+                  placeholder="••••••••"
                   value={passForm.newPassword}
                   onChange={e => setPassForm({ ...passForm, newPassword: e.target.value })}
                   required
                   minLength="6"
                 />
               </div>
-              <div className="form-group">
-                <label>Confirm New Password</label>
+              <div className="form-group mb-6">
+                <label className="text-sm font-semibold text-slate-600 block mb-2">Confirm New Password</label>
                 <input
+                  className="input-enhanced"
                   type="password"
-                  placeholder="Confirm new password"
+                  placeholder="••••••••"
                   value={passForm.confirmPassword}
                   onChange={e => setPassForm({ ...passForm, confirmPassword: e.target.value })}
                   required
                   minLength="6"
                 />
               </div>
-              <div className="password-hint">
-                <small>⚠️ Password must be at least 6 characters long</small>
-              </div>
-              <div className="modal-actions">
-                <button type="button" className="cancel-btn" onClick={() => setShowPasswordModal(false)}>
+              
+              <div className="modal-actions-enhanced">
+                <button type="button" className="btn-cancel-enhanced" onClick={() => setShowPasswordModal(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="submit-btn">
-                  Update Password
+                <button type="submit" className="btn-submit-enhanced">
+                  <span className="material-symbols-outlined text-sm">security_update_good</span> Update Password
                 </button>
               </div>
             </form>

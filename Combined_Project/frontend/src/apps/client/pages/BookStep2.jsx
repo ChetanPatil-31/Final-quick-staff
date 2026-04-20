@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
 
 const BookStep2 = () => {
   const navigate = useNavigate();
@@ -36,6 +37,11 @@ const BookStep2 = () => {
   }, [workerId, worker]);
 
   const handleNext = () => {
+    if (!formData.location.trim()) {
+      alert("Please enter a service location.");
+      return;
+    }
+
     // Pass data to Step 3
     navigate(`/client/book/step-3`, {
       state: {
@@ -68,11 +74,10 @@ const BookStep2 = () => {
       <div className="max-w-4xl mx-auto">
         {/* Worker Header */}
         <div className="bg-white dark:bg-gray-900/50 p-6 rounded-xl border border-gray-200 dark:border-gray-800 flex items-start sm:items-center gap-4 mb-8">
-          <img
-            alt={worker.name}
-            className="size-16 rounded-full object-cover border-2 border-white dark:border-gray-800"
-            src={worker.image_url || defaultWorkerAvatar}
-            onError={(e) => { e.target.src = defaultWorkerAvatar; }}
+          <ProfessionalAvatar 
+            imageUrl={worker.image_url}
+            name={worker.name}
+            size="sm"
           />
           <div className="flex-grow">
             <p className="text-sm text-gray-500 dark:text-gray-400">You are booking:</p>
@@ -151,12 +156,6 @@ const BookStep2 = () => {
                         onChange={handleChange}
                       />
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" htmlFor="saved-address">Or Use a Saved Address</label>
-                    <select className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-primary focus:border-primary" id="saved-address">
-                      <option>No saved addresses</option>
-                    </select>
                   </div>
                 </div>
               </div>

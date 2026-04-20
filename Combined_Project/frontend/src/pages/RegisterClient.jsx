@@ -17,8 +17,31 @@ const RegisterClient = () => {
     e.preventDefault();
     setError("");
 
+    // Validation
+    if (form.name.trim().length < 2) {
+      setError("Name must be at least 2 characters");
+      return;
+    }
+
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match");
+      return;
+    }
+
+    // Phone validation: exactly 10 digits
+    const phoneRegex = /^[0-9]{10}$/;
+    if (!phoneRegex.test(form.phone)) {
+      setError("Please enter a valid 10-digit phone number");
+      return;
+    }
+
+    if (!form.address.trim()) {
+      setError("Address is required");
       return;
     }
 
@@ -141,7 +164,7 @@ const RegisterClient = () => {
                 value={form.phone}
                 onChange={onChange}
                 className="h-11 rounded-lg border border-border-light px-3"
-                placeholder="(555) 555-5555"
+                placeholder="e.g., 9988776655"
               />
             </div>
           </div>

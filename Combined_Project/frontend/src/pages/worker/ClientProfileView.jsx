@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api/client';
+import staffDefaultAvatar from '../../assets/staff_default_avatar.png';
 
 /**
  * Read-only Client Profile View for Workers
@@ -69,9 +70,10 @@ const ClientProfileView = () => {
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-8">
                     <div className="flex items-center gap-6 mb-8">
                         <img
-                            src={client.profile_image || 'https://via.placeholder.com/100'}
+                            src={client.profile_image || staffDefaultAvatar}
                             alt={client.name}
                             className="w-24 h-24 rounded-full object-cover border-2 border-gray-200 dark:border-gray-700"
+                            onError={(e) => { e.target.src = staffDefaultAvatar; }}
                         />
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{client.name}</h1>

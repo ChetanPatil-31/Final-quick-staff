@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import pool from '../config/db.js';
+import { hashPassword } from '../utils/password.js';
 
 const router = Router();
 
@@ -26,9 +27,17 @@ router.get('/admin/summary', async (req, res) => {
 // ============ CLIENTS ============
 router.get('/clients', async (req, res) => {
     try {
-        const result = await pool.query(
-            "SELECT * FROM users WHERE role = 'client' ORDER BY id DESC"
-        );
+        const result = await pool.query(`
+            SELECT 
+                u.id, u.name, u.email, u.phone, u.is_active,
+                COUNT(b.id) as bookings,
+                COALESCE(SUM(b.total_price), 0) as spent
+            FROM users u
+            LEFT JOIN bookings b ON u.id = b.client_id
+            WHERE u.role = 'client'
+            GROUP BY u.id
+            ORDER BY u.id DESC
+        `);
         res.json(result.rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -110,6 +119,29 @@ router.put('/users/:id/status', async (req, res) => {
     }
 });
 
+// CREATE NEW USER (Worker or Client)
+router.post('/admin/users', async (req, res) => {
+    try {
+        const { name, email, phone, role } = req.body;
+        const validRole = role === 'worker' ? 'worker' : 'client'; // default to client
+
+        // Use default password or generate one
+        const tempPassword = 'password123';
+
+        const result = await pool.query(
+            `INSERT INTO users (name, email, password, role, phone)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, role, phone, is_active`,
+            [name, email, tempPassword, validRole, phone || null]
+        );
+        res.json(result.rows[0]);
+    } catch (err) {
+        if (err.code === '23505') {
+            return res.status(400).json({ error: "Email already exists" });
+        }
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // UPDATE CLIENT
 router.put('/clients/:id', async (req, res) => {
     try {
@@ -173,20 +205,39 @@ router.post('/bookings', async (req, res) => {
     try {
         const {
             client_id, worker_id, service_id, booking_date, duration_hours,
-            total_price, status, address, special_instructions,
-            payment_status, payment_method
+            total_price, status, payment_status
         } = req.body;
+
+        // Ensure variables correctly match the database schema types
+        const safeServiceId = service_id ? parseInt(service_id) : null;
+        const safeDuration = duration_hours ? parseInt(duration_hours) : null;
+        
+        // The postgres table enforces `address TEXT NOT NULL`. Since the admin UI doesn't have an address field, supply a fallback.
+        const safeAddress = "Admin Assigned Location";
+        const safeSpecialInstructions = "Scheduled via Admin Panel";
 
         const result = await pool.query(
             `INSERT INTO bookings 
-      (client_id, worker_id, service_id, booking_date, duration_hours, total_price, status, address, special_instructions, payment_status, payment_method)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      (client_id, worker_id, service_id, booking_date, duration_hours, total_price, status, address, special_instructions, payment_status)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *`,
-            [client_id, worker_id, service_id, booking_date, duration_hours, total_price, status || 'pending', address, special_instructions, payment_status || 'pending', payment_method]
+            [
+                client_id, 
+                worker_id, 
+                safeServiceId, 
+                booking_date, 
+                safeDuration, 
+                total_price, 
+                status || 'pending', 
+                safeAddress, 
+                safeSpecialInstructions, 
+                payment_status || 'pending'
+            ]
         );
 
         res.json(result.rows[0]);
     } catch (err) {
+        console.error("Booking Creation Error:", err.message);
         res.status(500).json({ error: err.message });
     }
 });
@@ -236,11 +287,14 @@ router.get('/reviews', async (req, res) => {
     try {
         const result = await pool.query(`
       SELECT r.*, 
-             c.name as client_name, 
-             w.name as worker_name
+             c.name as reviewer_name, 
+             w.name as reviewee_name,
+             s.name as service_name
       FROM reviews r
-      LEFT JOIN users c ON r.client_id = c.id
-      LEFT JOIN users w ON r.worker_id = w.id
+      LEFT JOIN users c ON r.reviewer_id = c.id
+      LEFT JOIN users w ON r.reviewee_id = w.id
+      LEFT JOIN bookings b ON r.booking_id = b.id
+      LEFT JOIN services s ON b.service_id = s.id
       ORDER BY r.created_at DESC
     `);
         res.json(result.rows);
@@ -251,11 +305,11 @@ router.get('/reviews', async (req, res) => {
 
 router.post('/reviews', async (req, res) => {
     try {
-        const { client_id, worker_id, booking_id, rating, comment } = req.body;
+        const { reviewer_id, reviewee_id, booking_id, rating, comment } = req.body;
         const result = await pool.query(
-            `INSERT INTO reviews (client_id, worker_id, booking_id, rating, comment)
+            `INSERT INTO reviews (reviewer_id, reviewee_id, booking_id, rating, comment)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-            [client_id, worker_id, booking_id, rating, comment]
+            [reviewer_id, reviewee_id, booking_id, rating, comment]
         );
         res.json(result.rows[0]);
     } catch (err) {
@@ -457,6 +511,48 @@ router.get('/admin/analytics/traffic', async (req, res) => {
         { source: 'Referral', percentage: search },
         { source: 'Social Media', percentage: social > 0 ? social : 0 }
     ]);
+});
+
+// Fetch system admin profile
+router.get('/admin/profile', async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT id, name, email, created_at FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1"
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: "Admin profile not found" });
+        }
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Admin Profile Change Password
+router.put('/users/:id/password', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { password } = req.body;
+        
+        if (!password) {
+            return res.status(400).json({ error: "Password is required" });
+        }
+
+        const hashedPassword = await hashPassword(password);
+        
+        const result = await pool.query(
+            "UPDATE users SET password = $1, updated_at = NOW() WHERE id = $2 RETURNING id, name, email",
+            [hashedPassword, id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: "User not found" });
+        }
+
+        res.json({ message: "Password updated successfully" });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
 export default router;

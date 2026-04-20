@@ -73,7 +73,7 @@ const RatingsReviews = () => {
     try {
       const payload = {
         booking_id: selectedBooking.id,
-        reviewer_id: selectedBooking.client_id, // Client reviews Worker
+        reviewer_id: selectedBooking.client_id, 
         reviewee_id: selectedBooking.worker_id,
         rating: parseInt(newReview.rating),
         comment: newReview.comment
@@ -192,13 +192,13 @@ const RatingsReviews = () => {
 
       <div className="reviews-toolbar">
         <div className="search-box">
+          <span className="search-icon material-symbols-outlined text-slate-400">search</span>
           <input
             type="text"
             placeholder="Search reviews..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <span className="search-icon">🔍</span>
         </div>
         <button className="add-btn" onClick={handleAddReview}>+ Add Review</button>
         <div className="filter-buttons">
@@ -276,50 +276,67 @@ const RatingsReviews = () => {
       )}
 
       {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3>Add Manual Review</h3>
-            <form className="modal-form" onSubmit={handleCreateReview}>
-              <div className="form-group">
-                <label>Select Booking</label>
-                <select
-                  value={newReview.bookingId}
-                  onChange={e => setNewReview({ ...newReview, bookingId: e.target.value })}
-                  required
-                >
-                  <option value="">-- Select Completed Booking --</option>
-                  {bookings.map(b => (
-                    <option key={b.id} value={b.id}>
-                      #{b.id} - {b.client_name} (Service: {b.service_name})
-                    </option>
-                  ))}
-                </select>
+        <div className="modal-overlay modal-enhanced" onClick={() => setShowModal(false)}>
+          <div className="modal-content modal-request-enhanced" onClick={e => e.stopPropagation()}>
+            <div className="modal-header-enhanced">
+              <div className="modal-icon">⭐</div>
+              <h3>Add Manual Review</h3>
+              <button className="modal-close-btn" onClick={() => setShowModal(false)}>×</button>
+            </div>
+            <form className="modal-form-enhanced" onSubmit={handleCreateReview}>
+              <div className="form-row-enhanced">
+                <div className="form-group">
+                  <label>👤 Select Booking</label>
+                  <select
+                    value={newReview.bookingId}
+                    onChange={e => setNewReview({ ...newReview, bookingId: e.target.value })}
+                    required
+                    className="select-enhanced"
+                  >
+                    <option value="">-- Select Completed Booking --</option>
+                    {bookings.map(b => (
+                      <option key={b.id} value={b.id}>
+                        #{b.id} - {b.client_name} (Service: {b.service_name})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className="form-group">
-                <label>Rating (1-5)</label>
-                <select
-                  value={newReview.rating}
-                  onChange={e => setNewReview({ ...newReview, rating: e.target.value })}
-                >
-                  <option value="5">5 - Excellent</option>
-                  <option value="4">4 - Good</option>
-                  <option value="3">3 - Average</option>
-                  <option value="2">2 - Poor</option>
-                  <option value="1">1 - Terrible</option>
-                </select>
+              <div className="form-row-enhanced">
+                <div className="form-group">
+                  <label>⭐️ Rating (1-5)</label>
+                  <select
+                    value={newReview.rating}
+                    onChange={e => setNewReview({ ...newReview, rating: e.target.value })}
+                    className="select-enhanced"
+                  >
+                    <option value="5">5 - Excellent</option>
+                    <option value="4">4 - Good</option>
+                    <option value="3">3 - Average</option>
+                    <option value="2">2 - Poor</option>
+                    <option value="1">1 - Terrible</option>
+                  </select>
+                </div>
               </div>
-              <div className="form-group">
-                <label>Comment</label>
-                <textarea
-                  rows="4"
-                  value={newReview.comment}
-                  onChange={e => setNewReview({ ...newReview, comment: e.target.value })}
-                  required
-                ></textarea>
+              <div className="form-row-enhanced">
+                <div className="form-group">
+                  <label>📝 Comment</label>
+                  <textarea
+                    rows="4"
+                    value={newReview.comment}
+                    onChange={e => setNewReview({ ...newReview, comment: e.target.value })}
+                    required
+                    className="input-enhanced"
+                  ></textarea>
+                </div>
               </div>
-              <div className="modal-actions">
-                <button type="button" className="cancel-btn" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="submit-btn">Submit Review</button>
+              <div className="modal-actions-enhanced">
+                <button type="button" className="btn-cancel-enhanced" onClick={() => setShowModal(false)}>
+                  <span>✗</span> Cancel
+                </button>
+                <button type="submit" className="btn-submit-enhanced">
+                  <span>✓</span> Submit Review
+                </button>
               </div>
             </form>
           </div>

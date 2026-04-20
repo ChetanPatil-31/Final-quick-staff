@@ -122,7 +122,7 @@ const Analytics = () => {
                 <div className="page-rank">#{index + 1}</div>
                 <div className="page-info">
                   <span className="page-path">{service.name}</span>
-                  <span className="page-views">{service.count} Bookings</span>
+                  <span className="page-views">{service.count} Booking{Number(service.count) === 1 ? '' : 's'}</span>
                 </div>
                 <span className="page-change positive">Popular</span>
               </div>

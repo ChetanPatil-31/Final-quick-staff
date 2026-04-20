@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
 import { ToastContainer } from "../../../components/Toast";
+import { getProfessionalAvatar } from "../../../utils/avatarHelper";
 
 const tabs = [
   { key: "upcoming", label: "Upcoming Bookings", icon: "event_upcoming" },
@@ -32,7 +33,6 @@ const MyBookings = () => {
   const fetchBookings = async () => {
     setLoading(true);
     try {
-      // Get token from localStorage
       const token = localStorage.getItem('token') || localStorage.getItem('qs_token');
 
       const statusMap = {
@@ -47,7 +47,9 @@ const MyBookings = () => {
 
       const status = statusMap[activeTab];
       if (status) {
-        const response = await fetch(`/api/bookings/client?status=${status}`, {
+        // For Pending Reviews, tell the backend to exclude already-reviewed bookings
+        const excludeReviewed = activeTab === 'pendingReviews' ? '&exclude_reviewed=true' : '';
+        const response = await fetch(`/api/bookings/client?status=${status}${excludeReviewed}`, {
           headers: {
             "Content-Type": "application/json",
             ...(token && { "Authorization": `Bearer ${token}` })
@@ -55,7 +57,6 @@ const MyBookings = () => {
         });
         if (response.ok) {
           const data = await response.json();
-          // Adjust for potential backend response format { bookings: [] }
           setBookings(prev => ({ ...prev, [activeTab]: data.bookings || data }));
         }
       }
@@ -70,7 +71,7 @@ const MyBookings = () => {
     const id = Date.now();
     setToasts(prev => [...prev, { id, message, type }]);
 
-    // Auto-remove after 3 seconds
+
     setTimeout(() => {
       removeToast(id);
     }, 3000);
@@ -133,7 +134,7 @@ const MyBookings = () => {
 
       <div>{section}</div>
 
-      {/* Toast Notifications */}
+
       <ToastContainer toasts={toasts} removeToast={removeToast} />
     </main>
   );
@@ -164,9 +165,10 @@ const Tab = ({ label, icon, badge, isActive, onClick }) => (
 const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortOption, setSortOption] = useState("Date (Soonest)"); // "Date (Soonest)", "Date (Latest)", "Status"
+  const [sortOption, setSortOption] = useState("Date (Soonest)");
   const [monthOffset, setMonthOffset] = useState(0);
-  const [selectedDate, setSelectedDate] = useState(null); // YYYY-MM-DD string
+  const [selectedDate, setSelectedDate] = useState(null);
+
   const [viewBooking, setViewBooking] = useState(null);
   const [rescheduleBooking, setRescheduleBooking] = useState(null);
 
@@ -192,7 +194,6 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
     }
   };
 
-  // Filter and Sort Logic
   const filteredBookings = useMemo(() => {
     if (!bookings) return [];
 
@@ -204,7 +205,7 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
         b.service_type?.toLowerCase().includes(searchLower) ||
         b.status?.toLowerCase().includes(searchLower);
 
-      // 2. Calendar Filter
+
       let matchesDate = true;
       if (selectedDate) {
         matchesDate = b.booking_date.startsWith(selectedDate);
@@ -213,7 +214,7 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
       return matchesSearch && matchesDate;
     });
 
-    // 3. Sort
+
     result.sort((a, b) => {
       const dateA = new Date(a.booking_date + 'T' + a.start_time);
       const dateB = new Date(b.booking_date + 'T' + b.start_time);
@@ -223,7 +224,7 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
       } else if (sortOption === "Status") {
         return a.status.localeCompare(b.status);
       } else {
-        // Date (Soonest) - Default
+
         return dateA - dateB;
       }
     });
@@ -231,19 +232,14 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
     return result;
   }, [bookings, searchTerm, sortOption, selectedDate]);
 
-  // Calendar Helpers
+
   const currentDate = new Date();
   currentDate.setMonth(currentDate.getMonth() + monthOffset);
   const currentMonthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
   const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
-  const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay(); // 0 = Sun
-
-  // Create array of days for grid
   const calendarDays = [];
-  // previous month padding
-  for (let i = 0; i < firstDayOfMonth; i++) calendarDays.push(null);
-  // current month days
+
   for (let i = 1; i <= daysInMonth; i++) calendarDays.push(i);
 
   const getDayDetails = (day) => {
@@ -268,7 +264,7 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
     if (!day) return;
     const dateStr = new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toISOString().split('T')[0];
     if (selectedDate === dateStr) {
-      setSelectedDate(null); // Deselect
+      setSelectedDate(null);
     } else {
       setSelectedDate(dateStr);
     }
@@ -289,9 +285,8 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
 
   return (
     <div className="flex flex-col lg:flex-row gap-6">
-      {/* Calendar Section (Unchanged) */}
       <div className="w-full lg:w-[400px] flex-shrink-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 rounded-xl h-fit">
-        {/* Dynamic Calendar UI */}
+
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{currentMonthName}</h2>
           <div className="flex items-center gap-2">
@@ -387,8 +382,8 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
                   <img
                     alt={booking.worker_name}
                     className="size-16 rounded-full object-cover"
-                    src={booking.worker_image || defaultWorkerAvatar}
-                    onError={(e) => { e.target.src = defaultWorkerAvatar; }}
+                    src={booking.worker_image && !booking.worker_image.includes('placeholder') ? booking.worker_image : getProfessionalAvatar(booking.worker_name)}
+                    onError={(e) => { e.target.src = getProfessionalAvatar(booking.worker_name); }}
                   />
                   <div className="flex-grow">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
@@ -420,7 +415,6 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
                       <span>Manage Booking</span>
                       <span className="material-symbols-outlined !text-base">expand_more</span>
                     </button>
-                    {/* Hover Dropdown for Manage */}
                     <div className="absolute right-0 bottom-full mb-1 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 hidden group-hover:block z-10">
                       <button
                         onClick={() => handleCancelBooking(booking.id)}
@@ -439,26 +433,31 @@ const UpcomingSection = ({ bookings, loading, onRefresh, addToast }) => {
                 </div>
               </div>
             ))}
+
           </div>
         )}
       </div>
 
-      {viewBooking && (
-        <ViewBookingModal booking={viewBooking} onClose={() => setViewBooking(null)} />
-      )}
+      {
+        viewBooking && (
+          <ViewBookingModal booking={viewBooking} onClose={() => setViewBooking(null)} />
+        )
+      }
 
-      {rescheduleBooking && (
-        <RescheduleModal
-          booking={rescheduleBooking}
-          onClose={() => setRescheduleBooking(null)}
-          onSuccess={() => {
-            setRescheduleBooking(null);
-            onRefresh();
-          }}
-          addToast={addToast}
-        />
-      )}
-    </div>
+      {
+        rescheduleBooking && (
+          <RescheduleModal
+            booking={rescheduleBooking}
+            onClose={() => setRescheduleBooking(null)}
+            onSuccess={() => {
+              setRescheduleBooking(null);
+              onRefresh();
+            }}
+            addToast={addToast}
+          />
+        )
+      }
+    </div >
   );
 };
 
@@ -467,7 +466,7 @@ const ActiveSection = ({ bookings, loading, onRefresh, addToast }) => {
   const [rescheduleBooking, setRescheduleBooking] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Filter bookings based on search term
+
   const filteredBookings = useMemo(() => {
     if (!bookings) return [];
     if (!searchTerm) return bookings;
@@ -480,7 +479,7 @@ const ActiveSection = ({ bookings, loading, onRefresh, addToast }) => {
     );
   }, [bookings, searchTerm]);
 
-  // Helper to handle booking cancellation
+
   const handleCancelBooking = async (bookingId) => {
     if (confirm("Are you sure you want to cancel this booking?")) {
       try {
@@ -502,7 +501,6 @@ const ActiveSection = ({ bookings, loading, onRefresh, addToast }) => {
     }
   };
 
-  // Helper for dynamic status colors (copied for consistency)
   const getStatusColor = (status) => {
     switch (status) {
       case 'pending': return "text-orange-500 bg-orange-500/10";
@@ -516,9 +514,8 @@ const ActiveSection = ({ bookings, loading, onRefresh, addToast }) => {
 
   if (loading) return <div className="text-center py-8 text-gray-500">Loading active bookings...</div>;
 
-  // Show empty state only if no bookings exist AT ALL (not just narrowed by search)
-  // Or if filtered results are empty, show "No matches"
   if (!bookings || bookings.length === 0) return <div className="p-8 text-center text-gray-500 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900">No active bookings found.</div>;
+
 
   return (
     <div className="space-y-6">
@@ -534,7 +531,7 @@ const ActiveSection = ({ bookings, loading, onRefresh, addToast }) => {
             <div key={booking.id} className="bg-white dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
               <div className="p-5 flex-grow">
                 <div className="flex items-start gap-4 mb-4">
-                  <img alt={booking.worker_name} className="size-14 rounded-full object-cover" src={booking.worker_image || defaultWorkerAvatar} onError={(e) => { e.target.src = defaultWorkerAvatar; }} />
+                  <img alt={booking.worker_name} className="size-14 rounded-full object-cover" src={booking.worker_image && !booking.worker_image.includes('placeholder') ? booking.worker_image : getProfessionalAvatar(booking.worker_name)} onError={(e) => { e.target.src = getProfessionalAvatar(booking.worker_name); }} />
                   <div>
                     <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{booking.worker_name}</h3>
                     <p className="text-sm text-primary font-medium">{booking.service_type}</p>
@@ -738,8 +735,8 @@ const RequestedSection = ({ bookings = [], loading, onRefresh }) => {
                   <img
                     alt="Worker Profile"
                     className="w-12 sm:w-16 h-12 sm:h-16 rounded-full object-cover"
-                    src={booking.worker_image || defaultWorkerAvatar}
-                    onError={(e) => { e.target.src = defaultWorkerAvatar; }}
+                    src={booking.worker_image && !booking.worker_image.includes('placeholder') ? booking.worker_image : getProfessionalAvatar(booking.worker_name)}
+                    onError={(e) => { e.target.src = getProfessionalAvatar(booking.worker_name); }}
                   />
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-white truncate">
@@ -1371,18 +1368,16 @@ const ReviewModal = ({ booking, onClose, onSuccess }) => {
         },
         body: JSON.stringify({ rating, comment })
       });
-      console.log('Review response:', response); // Debugging
+
       if (response.ok) {
         onSuccess();
       } else {
-        // Fallback for demo if API fails
-        console.warn("Review API failed, simulating success for demo");
-        setTimeout(onSuccess, 500);
+        const errorData = await response.json();
+        alert(errorData.message || "Failed to submit review");
       }
     } catch (err) {
       console.error(err);
-      // Fallback for demo
-      onSuccess();
+      alert("An error occurred while submitting the review");
     } finally {
       setLoading(false);
     }

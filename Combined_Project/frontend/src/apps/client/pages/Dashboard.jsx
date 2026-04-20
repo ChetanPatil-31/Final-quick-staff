@@ -3,6 +3,10 @@ import { useNavigate } from "react-router-dom";
 import api from "../../../api/client";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
 
+
+import { getProfessionalAvatar } from "../../../utils/avatarHelper";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState({
@@ -227,13 +231,11 @@ const RecommendedCard = ({ member }) => {
 
   return (
     <div className="bg-white dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden group hover:shadow-lg hover:-translate-y-1 transition-all">
-      <img
-        alt={member.name}
-        src={member.image_url || defaultWorkerAvatar}
-        className="w-full h-32 sm:h-40 object-cover"
-        onError={(e) => {
-          e.target.src = defaultWorkerAvatar;
-        }}
+      <ProfessionalAvatar 
+        imageUrl={member.image_url} 
+        name={member.name}
+        size="md"
+        className="w-full !size-auto !h-32 sm:!h-40 rounded-none shadow-none" 
       />
       <div className="p-3 sm:p-4">
         <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">

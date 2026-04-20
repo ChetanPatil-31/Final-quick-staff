@@ -3,6 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import defaultClientAvatar from "../../../assets/client_default_avatar.png";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
 
+import { getProfessionalAvatar } from "../../../utils/avatarHelper";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
+
 const StaffProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -86,19 +89,43 @@ const StaffProfile = () => {
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
   };
 
+  // Day-name lookup matching the backend's availability object keys
+  const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  const toLocalDateStr = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
   const isDateBooked = (date) => {
-    if (!worker.booked_dates) return false;
-    const dateString = date.toISOString().split('T')[0];
-    return worker.booked_dates.some(d => d.startsWith(dateString));
+    if (!worker.booked_dates || !worker.booked_dates.length) return false;
+    const localStr = toLocalDateStr(date);
+    return worker.booked_dates.some(d => {
+      // d may be a full ISO string or a date string
+      const normalized = typeof d === 'string' ? d.slice(0, 10) : toLocalDateStr(new Date(d));
+      return normalized === localStr;
+    });
   };
 
   const isDateAvailable = (date) => {
-    if (!worker.availability || !Array.isArray(worker.availability)) return false; // Default to false if no info
-    const dayOfWeek = date.getDay(); // 0-6
-    const availEntry = worker.availability.find(
-      (a) => a.day_of_week === dayOfWeek || a.day_of_week === String(dayOfWeek)
-    );
-    return availEntry && availEntry.is_available;
+    if (!worker.availability || typeof worker.availability !== 'object') return false;
+    const dayName = DAY_NAMES[date.getDay()];
+    const entry = worker.availability[dayName];
+    // entry can be { start, end } (truthy = available) or undefined/null
+    return !!(entry && (entry.start || entry.end));
+  };
+
+  const isPastDate = (date) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return date < today;
+  };
+
+  const isToday = (date) => {
+    const today = new Date();
+    return toLocalDateStr(date) === toLocalDateStr(today);
   };
 
   if (loading) {
@@ -154,13 +181,12 @@ const StaffProfile = () => {
         <div className="lg:col-span-2 space-y-8">
           <div className="bg-white dark:bg-gray-900/50 p-6 rounded-xl border border-gray-200 dark:border-gray-800">
             <div className="flex flex-col sm:flex-row items-start gap-6">
-              <img
-                alt={worker.name}
-                className="size-32 rounded-full object-cover border-4 border-white dark:border-gray-800 shadow-lg flex-shrink-0"
-                src={worker.image_url || defaultWorkerAvatar}
-                onError={(e) => {
-                  e.target.src = defaultWorkerAvatar;
-                }}
+              <ProfessionalAvatar 
+                name={worker.name}
+                role={worker.role}
+                imageUrl={worker.image_url}
+                size="lg"
+                className="flex-shrink-0"
               />
               <div className="flex-grow space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center">
@@ -292,37 +318,71 @@ const StaffProfile = () => {
                 {days.map((date, i) => {
                   if (!date) return <div key={i}></div>;
 
-                  const booked = isDateBooked(date);
-                  const available = !booked && isDateAvailable(date);
+                  const booked   = isDateBooked(date);
+                  const past     = isPastDate(date);
+                  const today    = isToday(date);
+                  const avail    = !booked && !past && isDateAvailable(date);
 
-                  let className = "py-1 flex items-center justify-center rounded-full size-8 mx-auto relative";
+                  let cls = "py-1 flex items-center justify-center rounded-full size-8 mx-auto relative select-none";
+                  let title = "Not Available";
+                  let onClick;
 
                   if (booked) {
-                    className += " bg-red-100 text-red-600 font-bold";
-                  } else if (available) {
-                    className += " bg-primary/10 text-primary font-bold";
+                    cls += " bg-red-100 text-red-600 font-semibold cursor-not-allowed";
+                    title = "Already Booked";
+                  } else if (avail) {
+                    cls += " bg-primary/10 text-primary font-bold cursor-pointer hover:bg-primary hover:text-white transition-colors";
+                    title = "Available — click to book";
+                    onClick = () => {
+                      const iso = toLocalDateStr(date);
+                      navigate(`/client/book/step-1?workerId=${worker.id}&date=${iso}`);
+                    };
+                  } else if (past) {
+                    cls += " text-gray-300 dark:text-gray-700";
+                    title = "Past Date";
                   } else {
-                    className += " text-gray-400 dark:text-gray-600";
+                    cls += " text-gray-400 dark:text-gray-500";
+                    title = "Not Available";
                   }
 
+                  if (today) cls += " ring-2 ring-primary ring-offset-1";
+
                   return (
-                    <div key={i} className={className} title={booked ? "Booked" : available ? "Available" : "Not Available"}>
+                    <div
+                      key={i}
+                      className={cls}
+                      title={title}
+                      onClick={onClick}
+                    >
                       {date.getDate()}
-                      {booked && <div className="absolute bottom-0 size-1 bg-red-500 rounded-full"></div>}
+                      {booked && (
+                        <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 bg-red-500 rounded-full" />
+                      )}
                     </div>
                   );
                 })}
               </div>
-              <div className="flex items-center gap-4 mt-4">
-                <div className="flex items-center gap-2">
+
+              {/* Legend */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4">
+                <div className="flex items-center gap-1.5">
                   <div className="size-3 rounded-full bg-primary/20"></div>
-                  <span className="text-sm text-gray-600 dark:text-gray-300">Available</span>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Available</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="size-3 rounded-full bg-red-100 border border-red-200"></div>
-                  <span className="text-sm text-gray-600 dark:text-gray-300">Booked</span>
+                <div className="flex items-center gap-1.5">
+                  <div className="size-3 rounded-full bg-red-100 border border-red-300"></div>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Booked</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="size-3 rounded-full ring-2 ring-primary bg-white"></div>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Today</span>
                 </div>
               </div>
+
+              {/* Helper text */}
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-2 text-center">
+                Click an available date to start booking
+              </p>
             </div>
           </Section>
         </div>

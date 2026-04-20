@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import staffDefaultAvatar from '../../assets/staff_default_avatar.png';
 
 const ClientProfile = () => {
     const { id } = useParams();
@@ -147,11 +148,11 @@ const ClientProfile = () => {
                         <div className="p-6 md:p-8">
                             <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                                 <img
-                                    src={client.profile_image || 'https://via.placeholder.com/150'}
+                                    src={client.profile_image || staffDefaultAvatar}
                                     alt={client.name}
                                     className="w-24 h-24 rounded-full object-cover"
                                     onError={(e) => {
-                                        e.target.src = 'https://via.placeholder.com/150?text=No+Image';
+                                        e.target.src = staffDefaultAvatar;
                                     }}
                                 />
                                 <div className="flex-1">

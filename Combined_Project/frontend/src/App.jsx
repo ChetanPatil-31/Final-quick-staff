@@ -162,6 +162,7 @@ import TrustSafetyPage from "./pages/TrustSafetyPage.jsx";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage.jsx";
 import TermsOfServicePage from "./pages/TermsOfServicePage.jsx";
 import CancellationPolicyPage from "./pages/CancellationPolicyPage.jsx";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage.jsx";
 import WorkerDashboard from "./pages/worker/Dashboard.jsx";
 import WorkerJobs from "./pages/worker/Jobs.jsx";
 import WorkerProfile from "./pages/worker/Profile.jsx";
@@ -194,6 +195,7 @@ const App = () => {
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/terms-of-service" element={<TermsOfServicePage />} />
         <Route path="/cancellation-policy" element={<CancellationPolicyPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         {/* Client App Route */}
         <Route path="/client/*" element={<ClientApp />} />

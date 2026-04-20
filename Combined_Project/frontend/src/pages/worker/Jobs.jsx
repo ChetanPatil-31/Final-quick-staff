@@ -69,7 +69,7 @@ const WorkerJobs = () => {
               showToast(err.message || 'Failed to undo', 'error');
             }
           },
-          undoDuration: 60
+          undoDuration: 30
         } : {}
       );
 

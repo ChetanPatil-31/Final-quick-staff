@@ -32,7 +32,7 @@ export const createBooking = async (req, res) => {
 
 
 export const listBookings = async (req, res) => {
-  const { status } = req.query;
+  const { status, exclude_reviewed } = req.query;
   const isWorker = req.user.role === 'worker';
   const roleColumn = isWorker ? 'b.worker_id' : 'b.client_id';
   const otherRoleColumn = isWorker ? 'b.client_id' : 'b.worker_id';
@@ -58,10 +58,8 @@ export const listBookings = async (req, res) => {
 
   if (status) {
     if (status === 'pending' || status === 'requested') {
-      // Catch-all for pending/requested/NULL to ensure visibility
       queryText += ` AND (b.status = 'pending' OR b.status = 'requested' OR b.status IS NULL)`;
     } else if (status === 'all_active') {
-      // Broad filter: Pending, Accepted, In Progress (for Upcoming Tab)
       queryText += ` AND b.status IN ('pending', 'accepted', 'in_progress')`;
     } else {
       queryText += ` AND b.status = $2`;
@@ -69,14 +67,20 @@ export const listBookings = async (req, res) => {
     }
   }
 
+  // For the Pending Reviews tab: exclude bookings that are already reviewed
+  if (exclude_reviewed === 'true') {
+    queryText += ` AND NOT EXISTS (
+      SELECT 1 FROM reviews r WHERE r.booking_id = b.id
+    )`;
+  }
+
   queryText += ` ORDER BY b.created_at DESC`;
 
   try {
     const result = await query(queryText, queryParams);
-    // Map usage of address
     const mappedRows = result.rows.map(row => ({
       ...row,
-      location_address: row.address || row.user_address // Use booking address if set, else user address
+      location_address: row.address || row.user_address
     }));
     return res.json(mappedRows);
   } catch (err) {
@@ -231,7 +235,7 @@ export const createBookingReview = async (req, res) => {
   if (!rating) return res.status(400).json({ message: 'Rating is required' });
 
   try {
-    // 1. Verify booking exists, belongs to client, and get worker_id
+    // Verify booking exists, belongs to client, and get worker_id
     const bookingRes = await query(
       `SELECT * FROM bookings WHERE id = $1 AND client_id = $2`,
       [bookingId, req.user.id]
@@ -244,7 +248,7 @@ export const createBookingReview = async (req, res) => {
     const booking = bookingRes.rows[0];
     const workerId = booking.worker_id;
 
-    // 2. Check if already reviewed (optional but good)
+    // Check if already reviewed
     const existingReview = await query(
       `SELECT id FROM reviews WHERE booking_id = $1`,
       [bookingId]
@@ -253,7 +257,7 @@ export const createBookingReview = async (req, res) => {
       return res.status(400).json({ message: 'Booking already reviewed' });
     }
 
-    // 3. Insert Review
+    // Insert Review
     const reviewRes = await query(
       `INSERT INTO reviews (booking_id, reviewer_id, reviewee_id, rating, comment)
        VALUES ($1, $2, $3, $4, $5)
@@ -261,7 +265,7 @@ export const createBookingReview = async (req, res) => {
       [bookingId, req.user.id, workerId, rating, comment]
     );
 
-    // 4. Update Worker Profile Stats (UPSERT)
+    // Update Worker Profile Stats
     await query(
       `INSERT INTO worker_profiles (user_id, rating, total_reviews, completed_jobs)
        VALUES ($1, $2, 1, 0)

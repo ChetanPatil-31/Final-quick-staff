@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+
 import './Clients.css'
+import ProfessionalAvatar from '../../../components/ProfessionalAvatar'
 
 const Clients = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -35,10 +37,27 @@ const Clients = () => {
   // --- CREATE A NEW CLIENT ---
   const submitClient = async (e) => {
     e.preventDefault()
+    
+    // Validation
+    if (form.name.trim().length < 2) {
+      alert("Name must be at least 2 characters")
+      return
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(form.email)) {
+      alert("Please enter a valid email address")
+      return
+    }
+    const phoneRegex = /^[0-9]{10}$/
+    if (form.phone && !phoneRegex.test(form.phone)) {
+      alert("Phone number must be exactly 10 digits")
+      return
+    }
+
     try {
       setLoading(true)
 
-      const res = await fetch(`${apiBase}/users`, {
+      const res = await fetch(`${apiBase}/admin/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -95,8 +114,8 @@ const Clients = () => {
             email: c.email,
             phone: c.phone,
             status: c.is_active ? 'Active' : 'Inactive',
-            bookings: c.bookings ?? 0,
-            spent: c.spent ?? '$0'
+            bookings: Number(c.bookings) || 0,
+            spent: c.spent && Number(c.spent) > 0 ? `$${Number(c.spent).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}` : '$0'
           }))
         )
 
@@ -126,13 +145,14 @@ const Clients = () => {
 
       <div className="clients-toolbar">
         <div className="search-box">
+          <span className="search-icon material-symbols-outlined text-slate-400">search</span>
           <input
             type="text"
             placeholder="Search clients..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ paddingLeft: '44px' }}
           />
-          <span className="search-icon">🔍</span>
         </div>
         <button className="add-btn" onClick={handleAddClient}>+ Add Client</button>
       </div>
@@ -156,7 +176,12 @@ const Clients = () => {
             <tbody>
               {filtered.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.name}</td>
+                  <td className="client-cell">
+                    <div className="flex items-center gap-3">
+                      <ProfessionalAvatar name={c.name} size="xs" />
+                      <span>{c.name}</span>
+                    </div>
+                  </td>
                   <td>{c.email}</td>
                   <td>{c.phone}</td>
                   <td>

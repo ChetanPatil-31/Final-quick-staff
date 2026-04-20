@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import WorkerLayout from "../components/WorkerLayout.jsx";
 import { fetchWorkerMe, updateWorkerProfile } from "../api/client.js";
+
 import { useAuth } from "../context/AuthContext.jsx";
+import ProfessionalAvatar from "../components/ProfessionalAvatar.jsx";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -118,10 +120,10 @@ const WorkerProfile = () => {
             <p className="text-slate-500 dark:text-slate-400">Manage your designation, skills, and availability.</p>
           </div>
           <div className="flex items-center gap-6">
-            <img
-              alt={user?.name || "Worker"}
-              className="w-10 h-10 rounded-full object-cover"
-              src={user?.profile_image || "https://lh3.googleusercontent.com/aida-public/AB6AXuDPwtuc_hyb4ynb_I6Z4OS0ujP65g16K0e9EY18uXCJad-r38E3rgtKPMIFMJ7lRgQ5SD8Kjy1Wnq4lje5sfgMcubVeGcDtJ01W7ATN58jsEseQl_sqU-8amS564T4lMppYOietAhWSm-yjDHUohXwPpOKH76z2b3rQaJpRTzMJjTxuHxtB8Ln-hm4dXW9sdrACPCCQjM84BR-N-npfPNBkyoPRoiIZnwd3C_DYaIdZJcG_xpuEYf7X-9TSbAR2eWPdwH2fYVoTxw"}
+            <ProfessionalAvatar 
+              imageUrl={user?.profile_image} 
+              name={user?.name} 
+              size="sm" 
             />
           </div>
         </header>

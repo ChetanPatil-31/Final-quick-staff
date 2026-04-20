@@ -111,3 +111,81 @@ export const me = async (req, res) => {
   });
 };
 
+const generateOtp = () => Math.floor(100000 + Math.random() * 900000).toString();
+
+export const requestOtp = async (req, res) => {
+  const { email, purpose = 'verify_email' } = req.body;
+  try {
+    const user = await query('SELECT id FROM users WHERE email=$1', [email]);
+    if (!user.rows[0]) return res.status(404).json({ message: 'User not found' });
+    const code = generateOtp();
+    await query(
+      `INSERT INTO email_otps (email, code, purpose, expires_at)
+       VALUES ($1,$2,$3, NOW() + INTERVAL '10 minutes')`,
+      [email, code, purpose]
+    );
+    res.json({ message: 'OTP sent', code });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Error sending OTP' });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  const { email, code, new_password: newPassword } = req.body;
+  try {
+    const otpResult = await query(
+      `SELECT * FROM email_otps
+       WHERE email=$1 AND code=$2 AND consumed=false AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [email, code]
+    );
+    const otpRow = otpResult.rows[0];
+    if (!otpRow) return res.status(400).json({ message: 'Invalid or expired OTP code' });
+
+    await query('UPDATE email_otps SET consumed=true WHERE id=$1', [otpRow.id]);
+
+    const hashed = await hashPassword(newPassword);
+    const updated = await query(
+      'UPDATE users SET password=$1, updated_at=NOW() WHERE email=$2 RETURNING id',
+      [hashed, email]
+    );
+    if (updated.rowCount === 0) return res.status(404).json({ message: 'User not found' });
+
+    res.json({ success: true, message: 'Password updated successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Error resetting password' });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { current_password, new_password } = req.body;
+
+    if (!current_password || !new_password) {
+      return res.status(400).json({ message: 'Current and new passwords are required.' });
+    }
+
+    const userResult = await query('SELECT password FROM users WHERE id = $1', [userId]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const { password: hashedPassword } = userResult.rows[0];
+
+    const isMatch = await comparePassword(current_password, hashedPassword);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Incorrect current password.' });
+    }
+
+    const newHashedPassword = await hashPassword(new_password);
+    await query('UPDATE users SET password = $1 WHERE id = $2', [newHashedPassword, userId]);
+
+    res.json({ message: 'Password changed successfully.' });
+  } catch (error) {
+    console.error('Change password error:', error);
+    res.status(500).json({ message: 'Failed to change password. Please try again.' });
+  }
+};

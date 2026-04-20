@@ -34,7 +34,7 @@ export const ToastProvider = ({ children }) => {
         const {
             duration = 4000,
             undoAction = null,
-            undoDuration = 60,  // 60 seconds for undo window
+            undoDuration = 30,  // 30 seconds for undo window
         } = options;
 
         const toast = {

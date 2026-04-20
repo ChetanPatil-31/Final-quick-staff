@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+
 import './Workers.css'
+import ProfessionalAvatar from '../../../components/ProfessionalAvatar'
 
 const Workers = () => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -54,8 +56,23 @@ const Workers = () => {
    * ADD WORKER
    **********************************************/
   const submitWorker = async (e) => {
-    e.preventDefault()
-    if (!form.name || !form.email) return
+    e.preventDefault();
+    
+    // Validation
+    if (form.name.trim().length < 2) {
+      alert("Name must be at least 2 characters")
+      return
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(form.email)) {
+      alert("Please enter a valid email address")
+      return
+    }
+    const phoneRegex = /^[0-9]{10}$/
+    if (form.phone && !phoneRegex.test(form.phone)) {
+      alert("Phone number must be exactly 10 digits")
+      return
+    }
 
     try {
       setLoading(true)
@@ -179,13 +196,14 @@ const Workers = () => {
 
       <div className="workers-toolbar">
         <div className="search-box">
+          <span className="search-icon material-symbols-outlined text-slate-400">search</span>
           <input
             type="text"
             placeholder="Search workers..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ paddingLeft: '44px' }}
           />
-          <span className="search-icon">🔍</span>
         </div>
         <button className="add-btn" onClick={() => setShowAddModal(true)}>+ Add Worker</button>
       </div>
@@ -198,7 +216,7 @@ const Workers = () => {
         {filtered.map(w => (
           <div key={w.id} className="worker-card">
             <div className="worker-header">
-              <div className="worker-avatar">{w.name.charAt(0)}</div>
+              <ProfessionalAvatar name={w.name} size="xs" className="shrink-0" />
 
               <div>
                 <h3>{w.name}</h3>

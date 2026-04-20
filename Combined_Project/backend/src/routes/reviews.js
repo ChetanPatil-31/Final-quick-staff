@@ -57,7 +57,11 @@ router.post(
 router.get('/me', authenticate(), async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT * FROM reviews WHERE reviewee_id=$1 ORDER BY created_at DESC`,
+      `SELECT r.*, u.name as reviewer_name, u.profile_image as reviewer_avatar 
+       FROM reviews r 
+       JOIN users u ON r.reviewer_id = u.id 
+       WHERE r.reviewee_id=$1 
+       ORDER BY r.created_at DESC`,
       [req.user.id]
     );
     res.json(result.rows);

@@ -2,7 +2,9 @@ import React, { useEffect, useState, useRef } from 'react';
 import WorkerLayout from '../../components/WorkerLayout';
 import { fetchWorkerMe, updateWorkerProfile, fetchServiceNames, uploadProfilePicture, changePassword } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+
 import { useToast } from '../../context/ToastContext';
+import ProfessionalAvatar from '../../components/ProfessionalAvatar';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -53,7 +55,7 @@ const WorkerProfile = () => {
             name: profileData.name || '',
             email: profileData.email || '',
             phone: profileData.phone || '',
-            title: profileData.title || '',
+            title: profileData.title || (services && services.length > 0 ? services[0] : ''),
             years_of_experience: profileData.years_of_experience || '',
             bio: profileData.bio || '',
             address: profileData.address || '',
@@ -258,24 +260,13 @@ const WorkerProfile = () => {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Profile Picture */}
             <div className="flex flex-col items-center gap-3">
-              <div className="relative">
-                {getProfilePictureUrl() ? (
-                  <img
-                    src={getProfilePictureUrl()}
-                    alt={profile.name}
-                    className="w-24 h-24 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold border-2 border-slate-200 dark:border-slate-700">
-                    {getInitials(profile.name)}
-                  </div>
-                )}
-                {uploading && (
-                  <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                    <span className="text-white text-sm">Uploading...</span>
-                  </div>
-                )}
-              </div>
+              <ProfessionalAvatar 
+                imageUrl={getProfilePictureUrl()}
+                name={profile.name}
+                size="lg"
+                showBadge={true}
+                className="cursor-pointer"
+              />
               <input
                 type="file"
                 ref={fileInputRef}
@@ -332,7 +323,7 @@ const WorkerProfile = () => {
                   onClick={() => setShowPasswordModal(true)}
                   className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
                 >
-                  <span className="material-icons text-base">lock</span>
+                  <span className="material-symbols-outlined text-base">lock</span>
                   Change Password
                 </button>
               </div>
@@ -352,7 +343,7 @@ const WorkerProfile = () => {
                 value={profile.title}
                 onChange={(e) => updateField('title', e.target.value)}
               >
-                <option value="">Select a title...</option>
+                {!profile.title && <option value="">Select a title...</option>}
                 {serviceNames.map((name, idx) => (
                   <option key={idx} value={name}>{name}</option>
                 ))}
@@ -428,11 +419,18 @@ const WorkerProfile = () => {
               </span>
             ))}
           </div>
-          <div className="relative">
-            <span className="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">add</span>
+          <div className="relative group">
+            <button
+              onClick={(e) => { e.preventDefault(); addSkill(); }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-primary hover:bg-primary/10 transition-colors flex items-center justify-center cursor-pointer z-10"
+              title="Click to add skill"
+              type="button"
+            >
+              <span className="material-symbols-outlined text-[20px]">add</span>
+            </button>
             <input
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-primary focus:border-primary"
-              placeholder="Add a new skill and press Enter"
+              className="w-full pl-11 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-primary focus:border-primary transition-colors"
+              placeholder="Add a new skill and press Enter or click the +"
               type="text"
               value={skillInput}
               onChange={(e) => setSkillInput(e.target.value)}
@@ -467,7 +465,7 @@ const WorkerProfile = () => {
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">Rating</p>
             <div className="flex items-center gap-2">
               <span className="text-2xl font-bold text-slate-800 dark:text-white">{profile.rating}</span>
-              <span className="material-icons text-yellow-400">star</span>
+              <span className="material-symbols-outlined text-yellow-400 text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
             </div>
           </div>
           {/* Total Reviews */}
@@ -528,7 +526,7 @@ const WorkerProfile = () => {
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Change Password</h3>
               <button onClick={() => setShowPasswordModal(false)} className="text-slate-400 hover:text-slate-600">
-                <span className="material-icons">close</span>
+                <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 

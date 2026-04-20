@@ -282,6 +282,48 @@ router.post(
   }
 )
 
+// Reset password using OTP token (no auth required - unauthenticated reset flow)
+router.post(
+  '/reset-password',
+  [
+    body('email').isEmail().withMessage('Valid email required'),
+    body('code').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
+    body('new_password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  ],
+  async (req, res, next) => {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() })
+    const { email, code, new_password: newPassword } = req.body
+    try {
+      // Verify OTP
+      const otpResult = await query(
+        `SELECT * FROM email_otps
+         WHERE email=$1 AND code=$2 AND consumed=false AND expires_at > NOW()
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [email, code]
+      )
+      const otpRow = otpResult.rows[0]
+      if (!otpRow) return res.status(400).json({ message: 'Invalid or expired OTP code' })
+
+      // Mark OTP as consumed
+      await query('UPDATE email_otps SET consumed=true WHERE id=$1', [otpRow.id])
+
+      // Update password
+      const hashed = await hashPassword(newPassword)
+      const updated = await query(
+        'UPDATE users SET password=$1, updated_at=NOW() WHERE email=$2 RETURNING id',
+        [hashed, email]
+      )
+      if (updated.rowCount === 0) return res.status(404).json({ message: 'User not found' })
+
+      res.json({ success: true, message: 'Password updated successfully' })
+    } catch (err) {
+      next(err)
+    }
+  }
+)
+
 router.post(
   '/change-password',
   authenticate(),

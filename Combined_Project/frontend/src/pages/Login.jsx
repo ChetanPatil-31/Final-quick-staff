@@ -16,6 +16,12 @@ const Login = () => {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (form.email.trim().length < 3) {
+      setError("Please enter a valid email or username");
+      return;
+    }
+
     setLoading(true);
     try {
       const data = await login(form);
@@ -58,7 +64,7 @@ const Login = () => {
                   </div>
                   <form className="flex w-full flex-col gap-6" onSubmit={onSubmit}>
                     <label className="flex flex-col w-full">
-                      <p className="text-sm font-medium pb-2 text-[#111418] dark:text-[#f5f7f8]">Email or Username</p>
+                      <p className="text-sm font-medium pb-2 text-[#111418] dark:text-[#f5f7f8]">Email Address</p>
                       <div className="flex w-full flex-1 items-stretch rounded-lg">
                         <div className="flex items-center justify-center pl-4 pr-3 border border-r-0 border-[#dbe0e6] dark:border-[#344150] rounded-l-lg bg-white dark:bg-[#101922]">
                           <span className="material-symbols-outlined text-[#60758a] dark:text-[#a0b0c0] text-base">person</span>

@@ -42,8 +42,42 @@ const RegisterWorker = () => {
     e.preventDefault();
     setError("");
 
+    // Validation
+    if (form.name.trim().length < 2) {
+      setError("Name must be at least 2 characters");
+      return;
+    }
+
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match");
+      return;
+    }
+
+    // Phone validation: exactly 10 digits
+    const phoneRegex = /^[0-9]{10}$/;
+    if (!phoneRegex.test(form.phone)) {
+      setError("Please enter a valid 10-digit phone number");
+      return;
+    }
+
+    if (!form.address.trim()) {
+      setError("Address is required");
+      return;
+    }
+
+    if (!form.skills.trim()) {
+      setError("Please list at least one skill");
+      return;
+    }
+
+    const hourlyRateNum = parseFloat(form.hourly_rate);
+    if (isNaN(hourlyRateNum) || hourlyRateNum <= 0) {
+      setError("Please enter a valid hourly rate (positive number)");
       return;
     }
 
@@ -57,8 +91,6 @@ const RegisterWorker = () => {
       const { confirmPassword, terms, skills, hourly_rate, ...rest } = form;
       // Convert skills from comma-separated string to array
       const skillsArray = skills ? skills.split(',').map(s => s.trim()).filter(Boolean) : [];
-      // Convert hourly_rate to number
-      const hourlyRateNum = hourly_rate ? parseFloat(hourly_rate) : null;
       await register({ ...rest, skills: skillsArray, hourly_rate: hourlyRateNum, role: "worker" });
       setShowSuccess(true);
     } catch (err) {
@@ -170,7 +202,7 @@ const RegisterWorker = () => {
                 value={form.phone}
                 onChange={onChange}
                 className="h-11 rounded-lg border border-border-light px-3"
-                placeholder="(555) 555-5555"
+                placeholder="e.g., 9988776655"
               />
             </div>
           </div>
@@ -215,6 +247,7 @@ const RegisterWorker = () => {
               className="h-4 w-4 rounded border-border-light bg-transparent text-primary checked:bg-primary checked:border-primary focus:ring-1 focus:ring-offset-1 focus:ring-primary mt-0.5"
               required
             />
+
             <label className="text-sm font-normal text-text-light dark:text-text-dark">
               I agree to the <Link className="font-medium text-primary hover:underline" to="/terms-of-service">Terms & Conditions</Link> and{" "}
               <Link className="font-medium text-primary hover:underline" to="/privacy-policy">Privacy Policy</Link>.

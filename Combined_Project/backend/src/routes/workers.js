@@ -20,12 +20,18 @@ const router = Router();
 // Categories endpoint - must be before /:id to avoid conflict
 router.get("/categories/list", async (req, res, next) => {
   try {
-    // Get unique skills/categories from workers with count
+    // Use subquery to normalize casing and deduplicate categories like "cleaner" vs "Cleaner"
     const result = await query(`
-      SELECT DISTINCT unnest(wp.skills) as category, COUNT(*) as count
-      FROM worker_profiles wp
-      JOIN users u ON u.id = wp.user_id
-      WHERE u.is_active = TRUE AND u.role = 'worker'
+      SELECT category, SUM(worker_count) as count
+      FROM (
+        SELECT INITCAP(TRIM(skill)) as category, COUNT(DISTINCT wp.user_id) as worker_count
+        FROM worker_profiles wp
+        JOIN users u ON u.id = wp.user_id,
+        LATERAL unnest(wp.skills) AS skill
+        WHERE u.is_active = TRUE AND u.role = 'worker'
+          AND skill IS NOT NULL AND TRIM(skill) != ''
+        GROUP BY INITCAP(TRIM(skill))
+      ) sub
       GROUP BY category
       ORDER BY count DESC, category ASC
     `);

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { fetchSavedClients } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
+import staffDefaultAvatar from '../../assets/staff_default_avatar.png';
 
 const SavedClients = () => {
   const [clients, setClients] = useState([]);
@@ -74,7 +75,7 @@ const SavedClients = () => {
               {clients.map(client => (
                 <li key={client.id} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <img alt={client.name} className="w-12 h-12 rounded-full object-cover" src={client.profile_image || "https://lh3.googleusercontent.com/aida-public/AB6AXuDK31GFbTbEj4Pi6pvx_71PYSup1WxJDqprGR9OKW8z0AhsjbosG8TOvc4KlwDZErGgEOwGB3mVXjQT1QtV20RguvGceGoxcWq3sBgT_XQnlb3lkfvvir1vP9dBIh3hPOytRat75qwMnmeo_poso7MfJ609m1lzNMUUdywHDPwl6JO3wwW9uOiNaqDIaKR-9RN5y3rOXFJqsT5_iES3zWjbF79dTUh2-dBswk8XLlBlznGeoS_5UcCohgKN4Z-M-5b0Md1fnLs_vA"} />
+                    <img alt={client.name} className="w-12 h-12 rounded-full object-cover" src={client.profile_image || staffDefaultAvatar} onError={(e) => { e.target.src = staffDefaultAvatar; }} />
                     <div>
                       <h3 className="font-medium text-gray-900 dark:text-white">{client.name}</h3>
                       <p className="text-sm text-gray-500 dark:text-gray-400">{client.email}</p>
@@ -120,9 +121,10 @@ const SavedClients = () => {
 
             <div className="flex items-center gap-4 mb-6">
               <img
-                src={selectedClient.profile_image || 'https://via.placeholder.com/60'}
+                src={selectedClient.profile_image || staffDefaultAvatar}
                 alt={selectedClient.name}
                 className="w-14 h-14 rounded-full object-cover"
+                onError={(e) => { e.target.src = staffDefaultAvatar; }}
               />
               <div>
                 <h4 className="font-semibold text-gray-900 dark:text-white">{selectedClient.name}</h4>

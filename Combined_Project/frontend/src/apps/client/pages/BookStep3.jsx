@@ -1,13 +1,16 @@
+
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
+import ProfessionalAvatar from "../../../components/ProfessionalAvatar";
 
 const BookStep3 = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { worker, service, date, time, location: serviceLocation, duration, instructions } = location.state || {};
 
-  // Ensure we have data, otherwise redirect
+  const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   React.useEffect(() => {
     if (!worker || !date || !time) {
       navigate("/client/browse-staff");
@@ -31,12 +34,13 @@ const BookStep3 = () => {
   const bookingDuration = parseInt(duration || 4);
   const subtotal = hourlyRate * bookingDuration;
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
   const handleConfirm = async () => {
+    if (!agreed) {
+      alert("Please agree to the Terms and Conditions and Cancellation Policy before confirming.");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      // Convert 12h time (04:00 PM) to 24h (16:00:00) for strict ISO format
       let time24 = time;
       if (time && (time.includes('AM') || time.includes('PM'))) {
         const [timePart, modifier] = time.split(' ');
@@ -53,10 +57,7 @@ const BookStep3 = () => {
         throw new Error(`Invalid Date/Time: ${date} ${time} (Parsed: ${date}T${time24})`);
       }
 
-
-      // Get token from localStorage
       const token = localStorage.getItem('token') || localStorage.getItem('qs_token');
-
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: {
@@ -65,7 +66,7 @@ const BookStep3 = () => {
         },
         body: JSON.stringify({
           worker_id: worker.id,
-          service_id: null, // No specific service selected, defaults to General Service
+          service_id: null,
           booking_date: bookingDateTime.toISOString(),
           duration_hours: bookingDuration,
           total_price: subtotal,
@@ -106,7 +107,6 @@ const BookStep3 = () => {
     <main className="flex-1 overflow-y-auto p-6 md:p-8">
       <div className="max-w-4xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Steps Nav */}
           <div className="md:col-span-1">
             <nav>
               <ul className="space-y-4">
@@ -147,20 +147,16 @@ const BookStep3 = () => {
             </nav>
           </div>
 
-          {/* Main Content */}
           <div className="md:col-span-3">
             <div className="bg-white dark:bg-gray-900/50 p-6 rounded-xl border border-gray-200 dark:border-gray-800 space-y-8">
-
-              {/* Booking Summary */}
               <div>
                 <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Booking Summary</h3>
                 <div className="space-y-4">
                   <div className="flex items-start gap-4 p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50">
-                    <img
-                      alt={workerName}
-                      className="size-16 rounded-full object-cover border-2 border-white dark:border-gray-800"
-                      src={workerImage || defaultWorkerAvatar}
-                      onError={(e) => { e.target.src = defaultWorkerAvatar; }}
+                    <ProfessionalAvatar 
+                      imageUrl={workerImage}
+                      name={workerName}
+                      size="sm"
                     />
                     <div className="flex-grow">
                       <h4 className="font-bold text-gray-900 dark:text-white">{workerName}</h4>
@@ -201,11 +197,14 @@ const BookStep3 = () => {
 
               <div className="border-t border-gray-200 dark:border-gray-700"></div>
 
-
-
               <div className="pt-4">
                 <label className="flex items-center gap-3 cursor-pointer">
-                  <input className="form-checkbox rounded text-primary focus:ring-primary focus:ring-offset-background-light dark:focus:ring-offset-gray-900" type="checkbox" />
+                  <input 
+                    className="form-checkbox rounded text-primary focus:ring-primary focus:ring-offset-background-light dark:focus:ring-offset-gray-900" 
+                    type="checkbox" 
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                  />
                   <span className="text-sm text-gray-600 dark:text-gray-300">
                     I have read and agree to the <a className="font-medium text-primary hover:underline" href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and <a className="font-medium text-primary hover:underline" href="/cancellation-policy" target="_blank" rel="noopener noreferrer">Cancellation Policy</a>.
                   </span>

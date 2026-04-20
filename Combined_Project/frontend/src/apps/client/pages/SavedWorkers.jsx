@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import defaultWorkerAvatar from "../../../assets/worker_default_avatar.png";
+import { getProfessionalAvatar } from "../../../utils/avatarHelper";
 
 const SavedWorkers = () => {
   const navigate = useNavigate();
@@ -100,9 +101,9 @@ const SavedWorkers = () => {
                   <img
                     alt={w.name}
                     className="w-full h-40 sm:h-48 object-cover"
-                    src={w.image_url || defaultWorkerAvatar}
+                    src={w.image_url && !w.image_url.includes('placeholder') ? w.image_url : getProfessionalAvatar(w.name)}
                     onError={(e) => {
-                      e.target.src = defaultWorkerAvatar;
+                      e.target.src = getProfessionalAvatar(w.name);
                     }}
                   />
                   <button
